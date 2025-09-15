@@ -1,8 +1,3 @@
-// pages/api/flights.js
-import fs from "fs";
-import path from "path";
-import Papa from "papaparse";
-
 // Enhanced airport data with proper normalization
 const AIRPORT_DATA = [
   {
@@ -44,7 +39,7 @@ function normalizeAirportId(input) {
   }
 
   // Try to extract code from parentheses
-  const codeMatch = input.match(/\(([^)]+)\)/);
+  const codeMatch = input.match(/$$([^)]+)$$/);
   if (codeMatch) {
     return codeMatch[1];
   }
@@ -66,8 +61,7 @@ function normalizeAirportId(input) {
   return input.split(" ")[0].trim();
 }
 
-// Generate mock flight data
-function generateFlightData(fromCode, toCode, count = 50) {
+function generateFlightData(fromCode, toCode) {
   const airlines = [
     "Emirates",
     "Qatar Airways",
@@ -87,7 +81,38 @@ function generateFlightData(fromCode, toCode, count = 50) {
     "Alitalia",
   ];
 
+  const getFlightCount = (from, to) => {
+    const majorAirports = [
+      "JFK",
+      "LAX",
+      "LHR",
+      "DXB",
+      "CDG",
+      "FRA",
+      "AMS",
+      "SIN",
+      "HKG",
+      "ORD",
+      "SFO",
+    ];
+    const fromMajor = majorAirports.includes(from);
+    const toMajor = majorAirports.includes(to);
+
+    if (fromMajor && toMajor) {
+      // Major to major routes: 15-25 flights
+      return Math.floor(Math.random() * 11) + 15;
+    } else if (fromMajor || toMajor) {
+      // One major airport: 8-18 flights
+      return Math.floor(Math.random() * 11) + 8;
+    } else {
+      // Regional routes: 3-12 flights
+      return Math.floor(Math.random() * 10) + 3;
+    }
+  };
+
+  const count = getFlightCount(fromCode, toCode);
   const flights = [];
+
   for (let i = 0; i < count; i++) {
     const airline = airlines[Math.floor(Math.random() * airlines.length)];
     const flightNum =
@@ -155,7 +180,6 @@ export default function handler(req, res) {
       });
     }
 
-    // Generate mock flight data
     let results = generateFlightData(fromCode, toCode);
 
     // Apply filters
